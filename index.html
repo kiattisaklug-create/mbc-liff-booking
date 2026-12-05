@@ -477,6 +477,7 @@
       }
     }
 
+    window.__selectBookingType = selectType;   // ให้ส่วนอื่นเรียกใช้ได้ (เช่น ลิงก์ ?type=consult)
     surgeryCard.addEventListener("click", () => selectType("surgery"));
     consultCard.addEventListener("click", () => selectType("consult"));
   }
@@ -501,6 +502,29 @@
       btn.textContent = ok ? "คัดลอกแล้ว ✓" : "แตะค้างที่เลขบัญชีเพื่อคัดลอก";
       setTimeout(() => { btn.textContent = "คัดลอกเลขที่บัญชี"; }, 2500);
     });
+  }
+
+
+  // อ่านชนิดการจองจากลิงก์: ?type=consult (นัดปรึกษา) / ?type=surgery (นัดผ่าตัด)
+  // LIFF อาจส่งค่ามาใน query ตรงๆ หรือซ่อนอยู่ใน liff.state (เช่น "?type=consult") หลังล็อกอิน จึงอ่านทั้งสองที่
+  function readTypeFromUrl(){
+    const pick = (qs) => {
+      try {
+        const t = (new URLSearchParams(qs).get("type") || "").toLowerCase();
+        return (t === "consult" || t === "surgery") ? t : null;
+      } catch (e) { return null; }
+    };
+    let t = pick(location.search);
+    if (t) return t;
+    try {
+      const st = new URLSearchParams(location.search).get("liff.state");
+      if (st) {
+        const dec = decodeURIComponent(st);
+        t = pick(dec.includes("?") ? dec.slice(dec.indexOf("?")) : dec);
+        if (t) return t;
+      }
+    } catch (e) {}
+    return null;
   }
 
   function showState(name){
@@ -782,6 +806,8 @@
       currentIdToken = idToken;
 
       showState("form");
+      const urlType = readTypeFromUrl();
+      if (urlType && window.__selectBookingType) window.__selectBookingType(urlType);
 
       el("booking-form").addEventListener("submit", (e) => {
         e.preventDefault();
