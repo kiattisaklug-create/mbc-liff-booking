@@ -158,6 +158,15 @@
   .booking-type-picker{
     display:flex; gap:10px; margin-bottom:22px;
   }
+  .deposit-box{ border:1.5px solid var(--gold); border-radius:14px; padding:16px 16px 14px; background:rgba(201,166,107,0.08); }
+  .deposit-box .dp-title{ font-weight:600; color:var(--gold-bright); margin-bottom:6px; font-size:15px; }
+  .deposit-box .dp-amount{ font-size:26px; font-weight:700; color:var(--gold-bright); margin:2px 0 10px; }
+  .deposit-box .dp-row{ display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-top:1px solid var(--line); font-size:14px; }
+  .deposit-box .dp-row span:first-child{ opacity:.7; flex:none; }
+  .deposit-box .dp-row strong{ text-align:right; }
+  .deposit-box .dp-acct{ font-size:18px; letter-spacing:.04em; }
+  .deposit-box .dp-copy{ width:100%; margin-top:10px; padding:11px; border-radius:10px; border:1px solid var(--gold); background:transparent; color:var(--gold-bright); font-size:14px; font-weight:600; font-family:inherit; cursor:pointer; }
+  .deposit-box .dp-note{ margin-top:10px; font-size:13px; line-height:1.55; opacity:.85; }
   .booking-type-card{
     flex:1; border:1.5px solid var(--line); border-radius:12px; padding:14px 12px;
     cursor:pointer; text-align:center; transition:border-color .15s ease, background .15s ease;
@@ -355,6 +364,19 @@
         </div>
       </div>
 
+      <div class="field" id="deposit-box-wrap">
+        <div class="deposit-box" id="deposit-box">
+          <div class="dp-title">เงื่อนไขการจองคิวผ่าตัด</div>
+          <div>กรุณาโอนเงินเพื่อการจองทำศัลยกรรมจมูก จำนวน</div>
+          <div class="dp-amount">6,000 บาท</div>
+          <div class="dp-row"><span>ธนาคาร</span><strong>เกียรตินาคิน</strong></div>
+          <div class="dp-row"><span>เลขที่บัญชี</span><strong class="dp-acct" id="dp-acct">208-762-4858</strong></div>
+          <div class="dp-row"><span>ชื่อบัญชี</span><strong>นายเอกลักษณ์ ลักษณะงาม</strong></div>
+          <button type="button" class="dp-copy" id="dp-copy">คัดลอกเลขที่บัญชี</button>
+          <div class="dp-note">เมื่อโอนเงินมัดจำแล้ว ขอให้ลูกค้ากรอกข้อมูลด้านล่าง และ<strong>แนบสลิปการโอนเงิน</strong></div>
+        </div>
+      </div>
+
       <div class="field">
         <label for="fullname">ชื่อ-นามสกุล</label>
         <input type="text" id="fullname" name="fullname" placeholder="เช่น สมหญิง ใจดี" required>
@@ -444,6 +466,7 @@
       consultCard.classList.toggle("selected", type === "consult");
       // กลุ่มนัดปรึกษาไม่ต้องแนบสลิป ซ่อนช่องนี้ไปเลยกันสับสน (backend ก็ไม่บังคับ field นี้เช่นกัน)
       slipField.style.display = type === "surgery" ? "block" : "none";
+      el("deposit-box-wrap").style.display = type === "surgery" ? "block" : "none";   // เงื่อนไขมัดจำ แสดงเฉพาะนัดผ่าตัด
       el("price-field").style.display = type === "surgery" ? "block" : "none";   // นัดปรึกษาไม่ต้องกรอกราคา
       if (type === "consult"){
         // ล้างค่าสลิปที่อาจแนบไว้ก่อนหน้า ถ้าลูกค้าสลับกลุ่มไปมา กันส่งสลิปเก่าติดไปโดยไม่ตั้งใจ
@@ -456,6 +479,28 @@
 
     surgeryCard.addEventListener("click", () => selectType("surgery"));
     consultCard.addEventListener("click", () => selectType("consult"));
+  }
+
+
+  // ปุ่มคัดลอกเลขที่บัญชี (ใช้ได้ทั้งใน LINE และเบราว์เซอร์ทั่วไป)
+  function setupDepositCopy(){
+    const btn = el("dp-copy");
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+      const num = "2087624858";
+      let ok = false;
+      try { await navigator.clipboard.writeText(num); ok = true; } catch (e) {}
+      if (!ok){
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = num; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          ok = document.execCommand("copy"); document.body.removeChild(ta);
+        } catch (e) {}
+      }
+      btn.textContent = ok ? "คัดลอกแล้ว ✓" : "แตะค้างที่เลขบัญชีเพื่อคัดลอก";
+      setTimeout(() => { btn.textContent = "คัดลอกเลขที่บัญชี"; }, 2500);
+    });
   }
 
   function showState(name){
@@ -716,6 +761,7 @@
     setupPriceInput();
     setupChipGroupMulti("service-group");
     setupBookingTypePicker();
+    setupDepositCopy();
     setupSlipUpload();
 
     // กันเลือกวันที่ย้อนหลัง
