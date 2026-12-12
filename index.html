@@ -368,7 +368,7 @@
         <div class="deposit-box" id="deposit-box">
           <div class="dp-title">เงื่อนไขการจองคิวผ่าตัด</div>
           <div>กรุณาโอนเงินเพื่อการจองทำศัลยกรรมจมูก จำนวน</div>
-          <div class="dp-amount">6,000 บาท</div>
+          <div class="dp-amount" id="dp-amount">6,000 บาท</div>
           <div class="dp-row"><span>ธนาคาร</span><strong>เกียรตินาคิน</strong></div>
           <div class="dp-row"><span>เลขที่บัญชี</span><strong class="dp-acct" id="dp-acct">208-762-4858</strong></div>
           <div class="dp-row"><span>ชื่อบัญชี</span><strong>นายเอกลักษณ์ ลักษณะงาม</strong></div>
@@ -391,7 +391,8 @@
       <div class="field">
         <label>หัตถการที่สนใจ</label>
         <div class="chip-group" id="service-group" role="group" aria-label="หัตถการที่สนใจ">
-          <button type="button" class="chip" role="checkbox" aria-pressed="true" data-value="nose">ศัลยกรรมเสริมจมูก</button>
+          <button type="button" class="chip" role="radio" aria-pressed="true" data-value="nose">ศัลยกรรมเสริมจมูก</button>
+          <button type="button" class="chip" role="radio" aria-pressed="false" data-value="nose_hook">ศัลยกรรมเสริมจมูก + คล้องปีกจมูก</button>
         </div>
       </div>
 
@@ -537,13 +538,14 @@
     }
   }
 
-  function setupChipGroup(groupId){
+  function setupChipGroup(groupId, onChange){
     const group = el(groupId);
     const chips = group.querySelectorAll(".chip");
     chips.forEach(chip => {
       chip.addEventListener("click", () => {
         chips.forEach(c => c.setAttribute("aria-pressed", "false"));
         chip.setAttribute("aria-pressed", "true");
+        if (onChange) onChange(chip.getAttribute("data-value"));
       });
     });
   }
@@ -678,6 +680,7 @@
       const data = await res.json();
       if (data.ok){
         bookingRules = data;
+        updateDepositAmount();
         const parts = [];
         if (data.closed_weekday_names.length) parts.push("วัน" + data.closed_weekday_names.join(" และวัน"));
         if (data.closed_dates.length) parts.push("วันหยุดพิเศษบางวัน");
@@ -781,9 +784,18 @@
     });
   }
 
+  function updateDepositAmount(){
+    const sel = getSelectedChips("service-group")[0] || "nose";
+    const d = (bookingRules && bookingRules.deposits) || {};
+    const amt = Number(d[sel]) || (sel === "nose_hook" ? 7000 : 6000);
+    const box = el("dp-amount");
+    if (box) box.textContent = amt.toLocaleString("en-US") + " บาท";
+  }
+
   async function init(){
     setupPriceInput();
-    setupChipGroupMulti("service-group");
+    setupChipGroup("service-group", updateDepositAmount);
+    updateDepositAmount();
     setupBookingTypePicker();
     setupDepositCopy();
     setupSlipUpload();
